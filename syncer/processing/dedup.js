@@ -161,3 +161,22 @@ export function attachCatalogRoutes(records) {
     }
     return records;
 }
+
+// Execution aliases only. Never create a second producer, a synthetic price,
+// or an extra selectable record. Rebuild after stale-provider merges as well.
+const bedrockModels = new Set(['openai/gpt-oss-20b', 'openai/gpt-oss-120b']);
+export function syncBedrockRoutes(records, enabled) {
+    for (const record of records) {
+        if (!Array.isArray(record?.routes)) continue;
+        const routes = record.routes.filter(route =>
+            route.source !== 'bedrock' || !bedrockModels.has(route.id));
+        if (enabled && ['groq', 'cloudflare', 'openrouter'].includes(record.source)) {
+            const id = String(record.id).replace(/^@cf\//, '').replace(/:free$/, '');
+            if (bedrockModels.has(id)) {
+                routes.push({source: 'bedrock', id, preferred: false, tier: null});
+            }
+        }
+        record.routes = routes;
+    }
+    return records;
+}
