@@ -16,7 +16,7 @@ import { buildGroupedElevenLabsModels } from '../processing/elevenlabs.js';
 import { buildGroupedDeepgramModels } from '../processing/deepgram.js';
 import { buildGroupedCloudflareModels } from '../processing/cloudflare.js';
 import { buildGroupedGroqModels } from '../processing/groq.js';
-import { deduplicateProducers, attachCatalogRoutes } from '../processing/dedup.js';
+import { deduplicateProducers, attachCatalogRoutes, syncBedrockRoutes } from '../processing/dedup.js';
 import { rehydrateAndMergeProducers, applyFreshOnlineTiers, mergeCatalogRecords } from '../processing/merge.js';
 import { buildGroupedHuggingFaceModels, applyFreshHuggingFaceMetadata } from '../processing/huggingface-discovery.js';
 import { migrateOfflineEnrichment, mergeOfflineModels, regroupOfflineModels, offlineEntries, deduplicateOfflineModels } from '../processing/offline.js';
@@ -206,6 +206,7 @@ export async function syncModels(env, context) {
         attachCatalogRoutes(freshCatalogRecords);
         const oldCatalog = Array.isArray(workingData.catalog) ? workingData.catalog : [];
         const mergedCatalog = mergeCatalogRecords(freshCatalogRecords, oldCatalog, providerHealth, opId);
+        syncBedrockRoutes(mergedCatalog, env.BEDROCK_ROUTES_ENABLED === "true");
 
         const finalData = {
             last_syncer_run: opId,
