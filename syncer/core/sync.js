@@ -1,3 +1,4 @@
+import { syncAzureRoutes } from "../processing/azure.js";
 import { applyFreshFalRouting } from '../processing/fal-models.js';
 /*
  * Cortex - Syncer Worker - v7.0 (Modular)
@@ -207,6 +208,7 @@ export async function syncModels(env, context) {
         const oldCatalog = Array.isArray(workingData.catalog) ? workingData.catalog : [];
         const mergedCatalog = mergeCatalogRecords(freshCatalogRecords, oldCatalog, providerHealth, opId);
         syncBedrockRoutes(mergedCatalog, env.BEDROCK_ROUTES_ENABLED === "true");
+        syncAzureRoutes(mergedCatalog, env.AZURE_OPENAI_MODELS);
 
         const finalData = {
             last_syncer_run: opId,
