@@ -40,6 +40,18 @@ const CHAT_TEMPLATES = {
       stop_generation: ["</s>", "[INST]", "[/INST]"]
     }
   },
+  gemma4: {
+    template: "gemma4",
+    tokens: {
+      system_start: "<|turn>system\n",
+      system_end: "<turn|>\n",
+      user_start: "<|turn>user\n",
+      user_end: "<turn|>\n",
+      assistant_start: "<|turn>model\n",
+      assistant_end: "<turn|>\n",
+      stop_generation: ["<turn|>", "<eos>"]
+    }
+  },
   gemma: {
     template: "gemma",
     tokens: {
@@ -71,6 +83,8 @@ export function inferChatFormat(id, tags = []) {
         return CHAT_TEMPLATES["llama-3"];
     if (searchString.includes("llama-2") || searchString.includes("llama2"))
         return CHAT_TEMPLATES["llama2"];
+    if (/(?:^|[^a-z0-9])gemma[-_ .]?4(?:$|[-_ ./])/i.test(id))
+        return CHAT_TEMPLATES.gemma4;
     if (searchString.includes("gemma-2") || searchString.includes("gemma"))
         return CHAT_TEMPLATES["gemma"];
     if (searchString.includes("phi-3") || searchString.includes("phi3") || searchString.includes("phi-4") || searchString.includes("phi4") || searchString.includes("glm"))
