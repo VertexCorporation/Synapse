@@ -1,3 +1,5 @@
+import { readThinkModels, publishThinkRoutes } from "../processing/deepgram-text.js";
+import { readTextModels, publishTextRoutes } from '../processing/eleven-text.js';
 import { applyFreshFalRouting } from '../processing/fal-models.js';
 /*
  * Cortex - Syncer Worker - v7.0 (Modular)
@@ -76,6 +78,8 @@ export async function syncModels(env, context) {
             groqResultSettled,
             manualGroupedSettled,
             huggingFaceSettled,
+            textModels,
+            thinkModels,
         ] = await Promise.allSettled([
             buildGroupedOnlineModels(env, opId, blacklistedIds),
             buildGroupedFalModels(env, opId, blacklistedIds),
@@ -85,6 +89,8 @@ export async function syncModels(env, context) {
             buildGroupedGroqModels(env, opId, blacklistedIds),
             processManualModels(MODELS_KV, opId),
             buildGroupedHuggingFaceModels(env, opId, blacklistedIds, workingData.producers),
+            readTextModels(env, opId),
+            readThinkModels(opId),
         ]);
 
         const onlineResult = onlineResultSettled.status === "fulfilled" ? onlineResultSettled.value : { grouped: {}, fallbackGrouped: {} };
@@ -131,6 +137,8 @@ export async function syncModels(env, context) {
         const providerHealth = {
             openrouter: healthOf(onlineResultSettled), // throws on failure -> rejected -> false
             fal: healthOf(falResultSettled),
+            elevenlabsText: textModels.status === "fulfilled",
+            deepgramText: thinkModels.status === "fulfilled",
             elevenlabs: healthOf(elevenLabsResultSettled),
             deepgram: healthOf(deepgramResultSettled),
             assemblyai: true,
@@ -206,6 +214,11 @@ export async function syncModels(env, context) {
         attachCatalogRoutes(freshCatalogRecords);
         const oldCatalog = Array.isArray(workingData.catalog) ? workingData.catalog : [];
         const mergedCatalog = mergeCatalogRecords(freshCatalogRecords, oldCatalog, providerHealth, opId);
+
+        publishTextRoutes(mergedCatalog, [finalProducers, finalFallbackProducers],
+            textModels.status === "fulfilled" ? textModels.value : new Set(), blacklistedIds);
+        publishThinkRoutes(mergedCatalog, [finalProducers, finalFallbackProducers],
+            thinkModels.status === "fulfilled" ? thinkModels.value : new Map(), blacklistedIds);
 
         const finalData = {
             last_syncer_run: opId,
