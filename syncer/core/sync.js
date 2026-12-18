@@ -1,3 +1,4 @@
+import { readThinkModels, publishThinkRoutes } from "../processing/deepgram-text.js";
 import { readTextModels, publishTextRoutes } from '../processing/eleven-text.js';
 import { applyFreshFalRouting } from '../processing/fal-models.js';
 /*
@@ -78,6 +79,7 @@ export async function syncModels(env, context) {
             manualGroupedSettled,
             huggingFaceSettled,
             textModels,
+            thinkModels,
         ] = await Promise.allSettled([
             buildGroupedOnlineModels(env, opId, blacklistedIds),
             buildGroupedFalModels(env, opId, blacklistedIds),
@@ -88,6 +90,7 @@ export async function syncModels(env, context) {
             processManualModels(MODELS_KV, opId),
             buildGroupedHuggingFaceModels(env, opId, blacklistedIds, workingData.producers),
             readTextModels(env, opId),
+            readThinkModels(opId),
         ]);
 
         const onlineResult = onlineResultSettled.status === "fulfilled" ? onlineResultSettled.value : { grouped: {}, fallbackGrouped: {} };
@@ -135,6 +138,7 @@ export async function syncModels(env, context) {
             openrouter: healthOf(onlineResultSettled), // throws on failure -> rejected -> false
             fal: healthOf(falResultSettled),
             elevenlabsText: textModels.status === "fulfilled",
+            deepgramText: thinkModels.status === "fulfilled",
             elevenlabs: healthOf(elevenLabsResultSettled),
             deepgram: healthOf(deepgramResultSettled),
             assemblyai: true,
@@ -213,6 +217,8 @@ export async function syncModels(env, context) {
 
         publishTextRoutes(mergedCatalog, [finalProducers, finalFallbackProducers],
             textModels.status === "fulfilled" ? textModels.value : new Set(), blacklistedIds);
+        publishThinkRoutes(mergedCatalog, [finalProducers, finalFallbackProducers],
+            thinkModels.status === "fulfilled" ? thinkModels.value : new Map(), blacklistedIds);
 
         const finalData = {
             last_syncer_run: opId,
