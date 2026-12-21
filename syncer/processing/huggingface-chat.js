@@ -77,7 +77,33 @@ const CHAT_TEMPLATES = {
     }
   }
 };
-export function inferChatFormat(id, tags = []) {
+// Treat external templates strictly as data. Never evaluate Jinja or publish
+// arbitrary template source. Match only complete, unambiguous boundary sets.
+const signatures = [
+    ['gemma4', ['<|turn>', '<turn|>']],
+    ['gemma', ['<start_of_turn>', '<end_of_turn>']],
+    ['llama-3', ['<|start_header_id|>', '<|end_header_id|>', '<|eot_id|>']],
+    ['llama2', ['[INST]', '[/INST]']],
+    ['chatml', ['<|im_start|>', '<|im_end|>']],
+    ['phi-3_glm', ['<|user|>', '<|assistant|>', '<|end|>']],
+];
+
+function declaredFormat(meta) {
+    for (let source of [meta?.gguf?.chat_template, meta?.gguf?.['tokenizer.chat_template'],
+        meta?.config?.tokenizer_config?.chat_template, meta?.tokenizer_config?.chat_template,
+        meta?.config?.chat_template, meta?.chat_template]) {
+        if (Array.isArray(source)) source = source.find(x => x?.name === 'default')?.template;
+        if (typeof source !== 'string' || !source || source.length > 131072) continue;
+        const matches = signatures.filter(([, tokens]) => tokens.every(t => source.includes(t)));
+        if (matches.length === 1) return CHAT_TEMPLATES[matches[0][0]];
+        if (matches.length > 1) return null;
+    }
+    return null;
+}
+
+export function inferChatFormat(id, tags = [], meta = null) {
+    const format = declaredFormat(meta);
+    if (format) return format;
     const searchString = `${id.toLowerCase()} ${tags.join(" ").toLowerCase()}`;
     if (searchString.includes("llama-3.2") || searchString.includes("llama-3.1") || searchString.includes("llama-3") || searchString.includes("llama3"))
         return CHAT_TEMPLATES["llama-3"];

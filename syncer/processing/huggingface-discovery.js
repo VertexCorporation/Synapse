@@ -26,6 +26,7 @@ export function eligibleRepository(model) {
 
 export function repositoryVariants(meta, opId = 'hf') {
     const grouped = {};
+    const chatFormat = inferChatFormat(meta.id, meta.tags || [], meta);
     for (const file of meta.siblings || []) {
         const path = file.rfilename;
         // The current client accepts one URL. A shard or projector alone isn't a runnable model.
@@ -45,7 +46,7 @@ export function repositoryVariants(meta, opId = 'hf') {
             size, ram: size + 2000, ramEstimated: true,
             description: {}, details: { en: { title: location.variant } },
             modalities: { image: false, audio: false, file: true }, outputs: { text: true, image: false },
-            reasoning: false, webSearch: false, chatFormat: inferChatFormat(meta.id, meta.tags || []),
+            reasoning: false, webSearch: false, chatFormat,
             ...(Number.isFinite(context) && context > 0 ? { context } : {}),
             huggingface: { repoId: meta.id, path, quant, likes: meta.likes ?? 0, downloads: meta.downloads ?? 0,
                 lastModified: meta.lastModified ?? null, ...(typeof license === 'string' ? { license } : {}) },
