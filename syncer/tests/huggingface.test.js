@@ -267,3 +267,9 @@ test('manual offline models without chatFormat get the inferred family template'
         'a curated chatFormat is never overwritten by inference');
     globalThis.fetch.mock.restore();
 });
+
+test('all downloaded quantizations inherit declared boundaries even if the base family differs', () => {
+    const variants = entries(repositoryVariants(repo({config:{tokenizer_config:{chat_template:'<|im_start|>user <|im_end|>'}}})));
+    assert.equal(variants.length, 2);
+    for (const {model} of variants) assert.equal(model.chatFormat.template, 'chatml');
+});
